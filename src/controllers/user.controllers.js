@@ -5,7 +5,6 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/async-handler.js";
 
 const createUser = asyncHandler(async (req, res) => {
-  console.log("object");
   const { name, age, email, contact } = req.body;
 
   const existingUser = await User.findOne({ email });
@@ -24,9 +23,10 @@ const createUser = asyncHandler(async (req, res) => {
 
 const getAllUsers = asyncHandler(async (req, res) => {
   const user = await User.find();
+  const count = await User.countDocuments();
   return res
     .status(200)
-    .json(new ApiResponse(200, user, "User fetched successfully"));
+    .json(new ApiResponse(200, user, "User fetched successfully", count));
 });
 
 const deleteUser = asyncHandler(async (req, res) => {
