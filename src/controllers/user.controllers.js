@@ -22,11 +22,41 @@ const createUser = asyncHandler(async (req, res) => {
 });
 
 const getAllUsers = asyncHandler(async (req, res) => {
-  const user = await User.find();
-  const count = await User.countDocuments();
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const { all } = req.query;
+
+  const count = await User.countDocuments(); // ✅ defined at top, used everywhere
+
+  if (all === "true") {
+    const users = await User.find();
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(
+          200,
+          { users, totalUsers: count },
+          "Users fetched successfully",
+        ),
+      );
+  }
+
+  const skip = (page - 1) * limit;
+  const users = await User.find().skip(skip).limit(limit);
+  const pagination = {
+    totalUsers: count,
+    currentPage: page,
+    totalPages: Math.ceil(count / limit),
+    limit,
+    hasNextPage: page < Math.ceil(count / limit),
+    hasPrevPage: page > 1,
+  };
+
   return res
     .status(200)
-    .json(new ApiResponse(200, user, "User fetched successfully", count));
+    .json(
+      new ApiResponse(200, { users, pagination }, "Users fetched successfully"),
+    );
 });
 
 const deleteUser = asyncHandler(async (req, res) => {
@@ -44,7 +74,7 @@ const deleteUser = asyncHandler(async (req, res) => {
 const updateUser = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { name, email, age, contact } = req.body;
-   if (!mongoose.isValidObjectId(id)) {
+  if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json(new ApiError(400, "Invalid URL"));
   }
   const user = await User.findByIdAndUpdate(
